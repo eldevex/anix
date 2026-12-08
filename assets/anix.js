@@ -10,7 +10,7 @@
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
     UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
-    PROXY: 'https://anix-layero-proxy.layero.app', // <--- Теперь Layero по умолчанию
+    PROXY: 'https://anix-layero-proxy.layero.app', // <--- Layero по умолчанию
     AUTO_PROXY: ''
   };
 
@@ -68,7 +68,6 @@
   }
   function setProxy(u) {
     u = String(u == null ? '' : u).trim();
-    // Если передают пустую строку, удаляем кастомную настройку и возвращаемся к дефолту (Layero)
     if (u) stSet('anix_proxy', u); else stDel('anix_proxy');
     return getProxy();
   }
@@ -80,7 +79,12 @@
   /* ----------------------------- API ----------------------------- */
   function buildUrl(path, query) {
     var q = [], t = Auth.token(), k;
-    if (t) q.push('token=' + encodeURIComponent(t));
+    
+    // ИСПРАВЛЕНИЕ: Не отправляем токен в запросах на авторизацию/регистрацию
+    if (t && path.indexOf('/auth/') !== 0) {
+      q.push('token=' + encodeURIComponent(t));
+    }
+    
     if (query) {
       for (k in query) {
         if (query[k] === undefined || query[k] === null || query[k] === '') continue;
