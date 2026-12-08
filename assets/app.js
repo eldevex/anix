@@ -185,13 +185,19 @@
               : '<div class="desc" style="color:var(--text-mute)">Описание отсутствует.</div>';
     h += '</div></div>';
 
+    // Плеер
     if (!playDisabled) {
       h += '<div class="release-player" id="releasePlayer" data-id="' + id + '">' +
            '<div class="player-selectors" id="plSels"></div>' +
-           '<div class="player-wrap" id="plFrame"><div class="empty">Загрузка плеера…</div></div></div>';
+           '<div class="player-wrap" id="plFrame"><div class="empty">Загрузка плеера…</div></div>' +
+           '<div class="player-actions" id="plBtns" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; flex-wrap: wrap; gap: 10px;">' +
+           '<div id="plLinks"></div>' +
+           '<div id="plNav" style="display: flex; gap: 10px;"></div>' +
+           '</div>' +
+           '</div>';
     }
     
-    // Комментарии (только чтение)
+    // Комментарии
     h += '<div class="comments" id="comments" data-id="' + id + '">' +
          '<div class="page-title">💬 Комментарии</div>' +
          '<div id="commentsList"><div class="empty">Загрузка комментариев…</div></div></div>';
@@ -343,11 +349,13 @@
   }
 
   async function loadPlayer(root, id, st, mode) {
-    root.innerHTML = '<div class="player-selectors" id="plSels"></div>' +
-      '<div class="player-wrap" id="plFrame"><div class="empty">Загрузка плеера…</div></div>';
     var sels = document.getElementById('plSels');
     var frame = document.getElementById('plFrame');
+    var linksBox = document.getElementById('plLinks');
+    var navBox = document.getElementById('plNav');
+    
     if (!sels || !frame) return;
+    frame.innerHTML = '<div class="empty">Загрузка плеера…</div>';
 
     var dubbers, sources, episodes;
     try {
@@ -401,42 +409,42 @@
     var embed = C.cleanEmbed(raw);
     if (!embed) { frame.innerHTML = empty('Ссылка на серию не найдена.'); return; }
 
-    // ЛОГИКА ДЛЯ КНОПОК ПРЕДЫДУЩАЯ / СЛЕДУЮЩАЯ
-    var idx = -1;
-    for (var i = 0; i < episodes.length; i++) {
-      if (+episodes[i].position === +st.pos) { idx = i; break; }
-    }
-    var prevBtn = '';
-    var nextBtn = '';
-    if (idx > 0) {
-      prevBtn = '<button class="btn sm" data-ep="' + episodes[idx - 1].position + '">← Предыдущая</button>';
-    } else {
-      prevBtn = '<button class="btn sm" disabled style="opacity: 0.5; cursor: not-allowed;">← Предыдущая</button>';
-    }
-    if (idx > -1 && idx < episodes.length - 1) {
-      nextBtn = '<button class="btn sm" data-ep="' + episodes[idx + 1].position + '">Следующая →</button>';
-    } else {
-      nextBtn = '<button class="btn sm" disabled style="opacity: 0.5; cursor: not-allowed;">Следующая →</button>';
+    // Вставляем видео
+    frame.innerHTML = '<iframe src="' + esc(embed) + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>';
+
+    // Ссылки под плеером
+    if (linksBox) {
+      linksBox.innerHTML = '<a class="btn sm" href="index.html?p=release&id=' + id + '">← К странице релиза</a> ' +
+        '<a class="btn sm" href="' + esc(embed) + '" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a>';
     }
 
-    frame.innerHTML = '<iframe src="' + esc(embed) + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
-      '<div class="player-meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">' +
-        '<div>' +
-          '<a class="btn sm" href="index.html?p=release&id=' + id + '">← К странице релиза</a> ' +
-          '<a class="btn sm" href="' + esc(embed) + '" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a>' +
-        '</div>' +
-        '<div style="display: flex; gap: 10px;">' +
-          prevBtn + nextBtn +
-        '</div>' +
-      '</div>';
+    // Кнопки навигации по сериям (под видео)
+    if (navBox) {
+      var idx = -1;
+      for (var i = 0; i < episodes.length; i++) {
+        if (+episodes[i].position === +st.pos) { idx = i; break; }
+      }
+      var prevBtn = '';
+      var nextBtn = '';
+      if (idx > 0) {
+        prevBtn = '<button class="btn primary" data-ep="' + episodes[idx - 1].position + '">← Предыдущая серия</button>';
+      } else {
+        prevBtn = '<button class="btn primary" disabled style="opacity: 0.5; cursor: not-allowed;">← Предыдущая серия</button>';
+      }
+      if (idx > -1 && idx < episodes.length - 1) {
+        nextBtn = '<button class="btn primary" data-ep="' + episodes[idx + 1].position + '">Следующая серия →</button>';
+      } else {
+        nextBtn = '<button class="btn primary" disabled style="opacity: 0.5; cursor: not-allowed;">Следующая серия →</button>';
+      }
+      navBox.innerHTML = prevBtn + nextBtn;
 
-    // ОБРАБОТЧИКИ ДЛЯ НОВЫХ КНОПОК
-    var epBtns = frame.querySelectorAll('button[data-ep]');
-    for (var j = 0; j < epBtns.length; j++) {
-      epBtns[j].addEventListener('click', function() {
-        var newPos = this.getAttribute('data-ep');
-        apply({ pos: newPos }, mode === 'page');
-      });
+      var epBtns = navBox.querySelectorAll('button[data-ep]');
+      for (var j = 0; j < epBtns.length; j++) {
+        epBtns[j].addEventListener('click', function() {
+          var newPos = this.getAttribute('data-ep');
+          apply({ pos: newPos }, mode === 'page');
+        });
+      }
     }
   }
 
@@ -447,8 +455,14 @@
     if (!st.dub) { var s = savedState(id); st = s; }
     return {
       html: '<div class="page-title">🎬 Плеер</div>' +
-            '<div id="playerPage"><div class="player-selectors" id="plSels"></div>' +
-            '<div class="player-wrap" id="plFrame"><div class="empty">Загрузка плеера…</div></div></div>',
+            '<div id="playerPage">' +
+            '<div class="player-selectors" id="plSels"></div>' +
+            '<div class="player-wrap" id="plFrame"><div class="empty">Загрузка плеера…</div></div>' +
+            '<div class="player-actions" id="plBtns" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; flex-wrap: wrap; gap: 10px;">' +
+            '<div id="plLinks"></div>' +
+            '<div id="plNav" style="display: flex; gap: 10px;"></div>' +
+            '</div>' +
+            '</div>',
       after: function () { var r = document.getElementById('playerPage'); if (r) loadPlayer(r, id, st, 'page'); }
     };
   }
