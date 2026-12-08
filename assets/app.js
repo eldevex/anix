@@ -63,8 +63,10 @@
       + a('index.html?p=calendar', 'Календарь', p === 'calendar')
       + a('index.html?p=random', 'Случайное', p === 'random')
       + a('index.html?p=genres', 'Жанры', p === 'genres');
-    /* Настройки прячем, если сайт сам нашёл свой proxy.php */
-    if (!C.CFG.AUTO_PROXY) html += a('index.html?p=settings', 'Настройки', p === 'settings');
+    
+    // Настройки теперь доступны всем!
+    html += a('index.html?p=settings', 'Настройки', p === 'settings');
+
     if (Auth.isAuth()) {
       html += a('index.html?p=lists&list=watching', 'Мои списки', p === 'lists')
         + a('index.html?p=notifs', 'Уведомления', p === 'notifs')
@@ -334,8 +336,6 @@
     var form;
     if (!Auth.isAuth()) {
       form = notice('Чтобы писать комментарии, <a href="index.html?p=login">войдите</a>.', '');
-    } else if (!C.getProxy()) {
-      form = notice('Чтобы писать комментарии, укажите прокси-сервер в <a href="index.html?p=settings">Настройках</a>.', '');
     } else {
       form = commentForm(id, 0, 'Написать комментарий…');
     }
@@ -349,7 +349,6 @@
       box.innerHTML = toolbar + form + '<div class="cmt-list">' + body + '</div>';
     }
 
-    // pagination
     var last = list.length ? list[list.length - 1] : null;
     if (!append || last) {
       var moreWrap = document.getElementById('cmtMoreWrap');
@@ -531,7 +530,6 @@
       after: function () {
         var root = document.getElementById('ntfList');
         if (!root) return;
-        // tabs + actions
         var page = document.getElementById('app');
         var tabBar = page ? page.querySelector('.ntf-tabs') : null;
         if (tabBar) tabBar.addEventListener('click', function (e) {
@@ -1051,27 +1049,111 @@
 
   function viewSettings() {
     var cur = C.getProxy();
+    var defaultLayero = 'https://anix-layero-proxy.layero.app';
+    var defaultWorkers = 'https://broken-term-6c93.lexypanin35.workers.dev'; // Ваш Cloudflare Worker
+    
+    var isLayero = (cur === defaultLayero || !cur);
+    var isWorkers = (cur === defaultWorkers);
+    var isCustom = !isLayero && !isWorkers && cur !== '';
+
+    var html = '<div class="authbox"><h2>⚙️ Настройки</h2>' +
+      '<div class="field"><label>Сервер для API (Прокси)</label>' +
+      '<div style="margin-bottom: 12px; display: flex; gap: 10px; flex-direction: column;">' +
+      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="layero" ' + (isLayero ? 'checked' : '') + '> Layero (по умолчанию)</label>' +
+      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="workers" ' + (isWorkers ? 'checked' : '') + '> Cloudflare Workers</label>' +
+      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="custom" ' + (isCustom ? 'checked' : '') + '> Свой сервер</label>' +
+      '</div>' +
+      '<input type="url" id="stProxyCustom" placeholder="https://ваш-сервер.com" value="' + esc(isCustom ? cur : '') + '" style="margin-top: 8px;">' +
+      '</div>' +
+      '<div class="btn-row"><button class="btn primary" id="stSave">Сохранить</button></div>' +
+      '<div id="stMsg"></div></div>';
+
+    // Блок с инструкциями
+    html += '<div class="authbox" style="margin-top: 20px;">' +
+      '<h3 style="margin-top: 0;">🛠 Как развернуть свой прокси?</h3>' +
+      '<p style="font-size: 14px; color: var(--text-dim);">Если Layero или Workers не работают, вы можете развернуть прокси самостоятельно. Для этого подойдет любой хостинг, поддерживающий Node.js или PHP.</p>' +
+      
+      '<details style="margin-top: 15px; border: 1px solid var(--border); border-radius: 8px; padding: 10px;">' +
+      '<summary style="cursor: pointer; font-weight: bold; color: var(--accent);">Код для Cloudflare Worker или Layero (Node.js)</summary>' +
+      '<p style="font-size: 12px; color: var(--text-mute); margin-top: 8px;">Этот код можно вставить в Cloudflare Worker или использовать как основу для Node.js приложения (например, на Layero).</p>' +
+      '<pre style="background: #0b0e14; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; margin-top: 10px; max-height: 300px; overflow-y: auto;"><code>export default {\n' +
+      '  async fetch(request) {\n' +
+      '    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };\n' +
+      '    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });\n' +
+      '    const { path, method, body, form, apiV2 } = await request.json();\n' +
+      '    const headers = new Headers({ "User-Agent": "AnixartApp/11.0 BETA", "Accept": "application/json" });\n' +
+      '    if (apiV2) headers.set("Api-Version", "v2");\n' +
+      '    let bodyData = null;\n' +
+      '    if (form) { headers.set("Content-Type", "application/x-www-form-urlencoded"); bodyData = new URLSearchParams(form).toString(); }\n' +
+      '    else if (body) { headers.set("Content-Type", "application/json"); bodyData = JSON.stringify(body); }\n' +
+      '    const res = await fetch("https://api-s.anixsekai.com" + path, { method, headers, body: bodyData });\n' +
+      '    const text = await res.text();\n' +
+      '    return new Response(text, { status: res.status, headers: { ...cors, "Content-Type": "application/json" } });\n' +
+      '  }\n' +
+      '};</code></pre>' +
+      '</details>' +
+
+      '<details style="margin-top: 15px; border: 1px solid var(--border); border-radius: 8px; padding: 10px;">' +
+      '<summary style="cursor: pointer; font-weight: bold; color: var(--accent);">Код для PHP-хостинга (proxy.php)</summary>' +
+      '<p style="font-size: 12px; color: var(--text-mute); margin-top: 8px;">Загрузите этот файл на любой PHP-хостинг и укажите ссылку на него в поле "Свой сервер" выше.</p>' +
+      '<pre style="background: #0b0e14; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; margin-top: 10px; max-height: 300px; overflow-y: auto;"><code>&lt;?php\n' +
+      'header("Access-Control-Allow-Origin: *");\n' +
+      'header("Access-Control-Allow-Methods: GET, POST, OPTIONS");\n' +
+      'header("Access-Control-Allow-Headers: Content-Type, Api-Version, Accept");\n' +
+      'if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") { http_response_code(204); exit; }\n' +
+      '$data = json_decode(file_get_contents("php://input"), true);\n' +
+      'if (!$data || !isset($data["path"])) { http_response_code(400); echo json_encode(["error" => "bad request"]); exit; }\n' +
+      '$ch = curl_init("https://api-s.anixsekai.com" . $data["path"]);\n' +
+      'curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);\n' +
+      'curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $data["method"] ?? "GET");\n' +
+      'curl_setopt($ch, CURLOPT_HTTPHEADER, ["User-Agent: AnixartApp/11.0 BETA", "Content-Type: application/json"]);\n' +
+      'if (isset($data["body"])) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data["body"]));\n' +
+      'echo curl_exec($ch);\n' +
+      'curl_close($ch);\n' +
+      '?&gt;</code></pre>' +
+      '</details>' +
+      '</div>';
+
     return {
-      html: '<div class="authbox"><h2>⚙️ Настройки</h2>' +
-        '<div class="field"><label>Прокси-сервер для комментариев (URL скрипта)</label>' +
-        '<input type="url" id="stProxy" placeholder="https://ваш-сервер/proxy.php" value="' + esc(cur) + '"></div>' +
-        '<div class="btn-row"><button class="btn primary" id="stSave">Сохранить</button>' +
-        '<button class="btn sm" id="stClear">Очистить</button></div>' +
-        '<div id="stMsg"></div></div>' +
-        notice('Прокси нужен только для <b>отправки</b> комментариев (API требует заголовок User-Agent, который браузер подставить не может). Без прокси можно читать комментарии, голосовать, добавлять в друзья.') +
-        notice('Скрипт-пример прокси — в файле <b>proxy.php</b> на GitHub-репозитории.'),
+      html: html,
       after: function () {
-        var inp = document.getElementById('stProxy');
-        var msg = document.getElementById('stMsg');
         var save = document.getElementById('stSave');
-        var clr = document.getElementById('stClear');
+        var msg = document.getElementById('stMsg');
+        var radios = document.getElementsByName('proxyType');
+        var customInput = document.getElementById('stProxyCustom');
+
+        // Логика переключения полей
+        for (var i = 0; i < radios.length; i++) {
+          radios[i].addEventListener('change', function() {
+            if (this.value === 'custom') {
+              customInput.disabled = false;
+              customInput.focus();
+            } else {
+              customInput.disabled = true;
+            }
+          });
+        }
+        if (!isCustom && customInput) customInput.disabled = true;
+
         if (save) save.addEventListener('click', function () {
-          C.setProxy(inp.value);
-          msg.innerHTML = notice('Сохранено.', 'ok');
-        });
-        if (clr) clr.addEventListener('click', function () {
-          inp.value = ''; C.setProxy('');
-          msg.innerHTML = notice('Прокси очищен. Комментирование отключено.', 'ok');
+          var selectedType = 'layero';
+          for (var i = 0; i < radios.length; i++) {
+            if (radios[i].checked) selectedType = radios[i].value;
+          }
+
+          var newUrl = '';
+          if (selectedType === 'layero') newUrl = defaultLayero;
+          else if (selectedType === 'workers') newUrl = defaultWorkers;
+          else newUrl = customInput.value.trim();
+
+          if (selectedType === 'custom' && !newUrl) {
+            msg.innerHTML = notice('Укажите URL вашего прокси.', 'err');
+            return;
+          }
+
+          C.setProxy(newUrl);
+          msg.innerHTML = notice('Настройки сохранены. Применяем...', 'ok');
+          setTimeout(function() { location.reload(); }, 1000);
         });
       }
     };
