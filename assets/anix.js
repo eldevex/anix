@@ -106,7 +106,6 @@
     var proxy = getProxy();
     var needP = NEED_PROXY(path);
     
-    // Если прокси задан, ВСЕ запросы идут через него (чтобы обойти CORS и DDoS-Guard)
     var viaProxy = !!proxy;
     
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -120,7 +119,7 @@
         if (opt.form !== undefined) payload.form = opt.form;
         else if (opt.body !== undefined) payload.body = opt.body;
         if (opt.apiV2) payload.apiV2 = true;
-        /* text/plain = простой запрос, без preflight OPTIONS */
+        
         var popt = {
           method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload)
@@ -341,9 +340,18 @@
     if (!r) return '';
     var raw = (typeof r === 'string') ? r : (r.image || r.poster || '');
     if (!raw) return '';
-    if (/^https?:\/\//i.test(raw)) return raw;
-    if (raw.indexOf('//') === 0) return 'https:' + raw;
-    return staticBase() + '/posters/' + (raw.indexOf('.') > -1 ? raw : raw + '.jpg');
+    
+    var url = '';
+    if (/^https?:\/\//i.test(raw)) url = raw;
+    else if (raw.indexOf('//') === 0) url = 'https:' + raw;
+    else url = staticBase() + '/posters/' + (raw.indexOf('.') > -1 ? raw : raw + '.jpg');
+
+    // Если есть прокси, грузим картинку через него
+    var proxy = getProxy();
+    if (proxy) {
+      return proxy + '/img?url=' + encodeURIComponent(url);
+    }
+    return url;
   }
 
   /* --------------------- плеер: чистка ссылки -------------------- */
