@@ -9,7 +9,7 @@
     VERSION_CODE: '26111702',
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
-    UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
+    UA: 'AnixartApp/11.0 BETA',
     PROXY: 'https://anix-layero-proxy.layero.app',
     AUTO_PROXY: ''
   };
@@ -79,12 +79,9 @@
   /* ----------------------------- API ----------------------------- */
   function buildUrl(path, query) {
     var q = [], t = Auth.token(), k;
-    
-    // ИСПРАВЛЕНИЕ: Не отправляем токен в запросах на авторизацию
     if (t && path.indexOf('/auth/') !== 0) {
       q.push('token=' + encodeURIComponent(t));
     }
-    
     if (query) {
       for (k in query) {
         if (query[k] === undefined || query[k] === null || query[k] === '') continue;
@@ -94,23 +91,11 @@
     return path + (q.length ? '?' + q.join('&') : '');
   }
 
-  function NEED_PROXY(path) {
-    return /^\/release\/comment\/add\//.test(path)
-        || /^\/release\/comment\/edit\//.test(path)
-        || /^\/collection\/comment\/add\//.test(path)
-        || /^\/collection\/comment\/edit\//.test(path)
-        || /^\/article\/comment\/add\//.test(path)
-        || /^\/collectionMy\//.test(path);
-  }
-
   async function req(method, path, opt) {
     opt = opt || {};
     var fullPath = buildUrl(path, opt.query);
     var proxy = getProxy();
-    var needP = NEED_PROXY(path);
-    
     var viaProxy = !!proxy;
-    
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = null;
     if (ctrl) { timer = setTimeout(function () { ctrl.abort(); }, opt.ms || 25000); }
@@ -122,7 +107,6 @@
         if (opt.form !== undefined) payload.form = opt.form;
         else if (opt.body !== undefined) payload.body = opt.body;
         if (opt.apiV2) payload.apiV2 = true;
-        
         var popt = {
           method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload)
@@ -176,9 +160,10 @@
   var api = {
     toggles: function () { return req('GET', '/config/toggles', { query: { version_code: CFG.VERSION_CODE, is_beta: 'true' } }); },
     urls: function () { return req('GET', '/config/urls', { query: { is_beta: 'true' } }); },
-    signIn: function (login, password) { return req('POST', '/auth/signIn', { form: { login: login, password: password } }); },
-    signUp: function (email, login, password) { return req('POST', '/auth/signUp', { form: { email: email, login: login, password: password } }); },
-    verify: function (email, login, password, hash, code) { return req('POST', '/auth/verify', { form: { email: email, login: login, password: password, hash: hash, code: code } }); },
+    // ИСПРАВЛЕНИЕ: signIn теперь отправляет body (JSON), а не form
+    signIn: function (login, password) { return req('POST', '/auth/signIn', { body: { login: login, password: password } }); },
+    signUp: function (email, login, password) { return req('POST', '/auth/signUp', { body: { email: email, login: login, password: password } }); },
+    verify: function (email, login, password, hash, code) { return req('POST', '/auth/verify', { body: { email: email, login: login, password: password, hash: hash, code: code } }); },
     restore: function (body) { return req('POST', '/auth/restore', { body: body }); },
     restoreVerify: function (body) { return req('POST', '/auth/restore/verify', { body: body }); },
     release: function (id) { return req('GET', '/release/' + id, { query: { extended_mode: 'true' } }); },
@@ -362,5 +347,5 @@
     return o;
   }
 
-  window.AnixCore = { CFG: CFG, api: api, Auth: Auth, esc: esc, imgUrl: imgUrl, cleanEmbed: cleanEmbed, staticBase: staticBase, refreshStatic: refreshStatic, params: params, getProxy: getProxy, setProxy: setProxy, needProxy: NEED_PROXY, detectProxy: detectProxy };
+  window.AnixCore = { CFG: CFG, api: api, Auth: Auth, esc: esc, imgUrl: imgUrl, cleanEmbed: cleanEmbed, staticBase: staticBase, refreshStatic: refreshStatic, params: params, getProxy: getProxy, setProxy: setProxy, detectProxy: detectProxy };
 })();
