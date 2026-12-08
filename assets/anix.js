@@ -1,7 +1,7 @@
 /* ==========================================================================
-   AnixWeb — клиент. Запросы идут напрямую из браузера к API Anixart;
-   через серверный прокси идёт ТОЛЬКО создание комментариев (там нужен User-Agent,
-   который браузер подставить не может). Токен хранится только в localStorage.
+   AnixWeb — клиент. Все запросы идут через Cloudflare Workers (proxy),
+   чтобы обойти блокировки DDoS-Guard и ограничения CORS.
+   Токен хранится только в localStorage.
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
     UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
-    PROXY: '',
+    PROXY: 'https://broken-term-6c93.lexypanin35.workers.dev', // Ваш Worker
     AUTO_PROXY: ''
   };
 
@@ -42,15 +42,8 @@
   };
 
   /* --------------------------- прокси ---------------------------- */
-  /* Прокси нужен ТОЛЬКО для write-операций Anixart (комментарии, коллекции):
-     API проверяет User-Agent, который браузер подставить не может.
-     Если сайт лежит рядом с proxy.php (alwaysdata) — подключаем его сами.
-     Иначе (github.io) URL задаётся вручную в Настройках. */
   var autoProxy = '';
 
-  /* Пробуем найти proxy.php рядом с текущей страницей.
-     Наш proxy.php на пустой GET отвечает 400 + JSON {"error":"bad request"} —
-     это и есть признак «файл существует и это наш прокси». */
   async function detectProxy() {
     if (autoProxy) return autoProxy;
     if (!/^https?:$/.test((location.protocol || '').replace(':','')+':')) { CFG.AUTO_PROXY = ''; return ''; }
@@ -98,11 +91,7 @@
     return path + (q.length ? '?' + q.join('&') : '');
   }
 
-  /* Только эти пути требуют прокси (создание комментариев: API проверяет User-Agent,
-     который браузер подставить не может). Всё остальное — напрямую. */
   function NEED_PROXY(path) {
-    /* Write-операции Anixart проверяют User-Agent (запрещён в браузерном Fetch),
-       поэтому идут через прокси. GET-эндпоинты — напрямую. */
     return /^\/release\/comment\/add\//.test(path)
         || /^\/release\/comment\/edit\//.test(path)
         || /^\/collection\/comment\/add\//.test(path)
@@ -116,8 +105,10 @@
     var fullPath = buildUrl(path, opt.query);
     var proxy = getProxy();
     var needP = NEED_PROXY(path);
-    if (needP && !proxy) throw new Error('Комментирование недоступно: не настроен прокси-сервер. Укажите его в Настройках.');
-    var viaProxy = needP && !!proxy;
+    
+    // Если прокси задан, ВСЕ запросы идут через него (чтобы обойти CORS и DDoS-Guard)
+    var viaProxy = !!proxy;
+    
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = null;
     if (ctrl) { timer = setTimeout(function () { ctrl.abort(); }, opt.ms || 25000); }
@@ -129,8 +120,7 @@
         if (opt.form !== undefined) payload.form = opt.form;
         else if (opt.body !== undefined) payload.body = opt.body;
         if (opt.apiV2) payload.apiV2 = true;
-        /* text/plain = простой запрос, без preflight OPTIONS (иначе CORS ломается)
-           proxy.php всё равно читает php://input и парсит JSON. */
+        /* text/plain = простой запрос, без preflight OPTIONS */
         var popt = {
           method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload)
@@ -161,7 +151,8 @@
       txt = await res.text();
     } catch (e) {
       if (e && e.name === 'AbortError') throw new Error('Anixart не ответил за ' + Math.round((opt.ms || 25000) / 1000) + ' с');
-      throw new Error('Сеть недоступна: ' + (e && e.message ? e.message : e));
+      var m = e && e.message ? e.message : String(e);
+      throw new Error('Сеть недоступна: ' + m);
     } finally {
       if (timer) clearTimeout(timer);
     }
