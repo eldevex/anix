@@ -64,7 +64,7 @@
       + a('index.html?p=random', 'Случайное', p === 'random')
       + a('index.html?p=genres', 'Жанры', p === 'genres');
     
-    // Настройки теперь доступны всем!
+    // Настройки доступны всем
     html += a('index.html?p=settings', 'Настройки', p === 'settings');
 
     if (Auth.isAuth()) {
@@ -332,7 +332,7 @@
 
     var toolbar = '<div class="cmt-toolbar"><div class="cmt-sorts">' +
       CMT_SORT.map(function (s) { return '<button class="cmt-sort' + (cmtState.sort === s[0] ? ' on' : '') + '" data-sort="' + s[0] + '">' + s[1] + '</button>'; }).join('') +
-      '</div><button class="btn sm" data-act="refresh"></button></div>';
+      '</div><button class="btn sm" data-act="refresh">Обновить</button></div>';
     var form;
     if (!Auth.isAuth()) {
       form = notice('Чтобы писать комментарии, <a href="index.html?p=login">войдите</a>.', '');
@@ -1059,9 +1059,15 @@
     var html = '<div class="authbox"><h2>⚙️ Настройки</h2>' +
       '<div class="field"><label>Сервер для API (Прокси)</label>' +
       '<div style="margin-bottom: 12px; display: flex; gap: 10px; flex-direction: column;">' +
-      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="layero" ' + (isLayero ? 'checked' : '') + '> Layero (по умолчанию)</label>' +
-      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="workers" ' + (isWorkers ? 'checked' : '') + '> Cloudflare Workers</label>' +
-      '<label style="cursor: pointer;"><input type="radio" name="proxyType" value="custom" ' + (isCustom ? 'checked' : '') + '> Свой сервер</label>' +
+      '<label style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">' +
+      '<input type="radio" name="proxyType" value="layero" style="width: auto; margin: 0;" ' + (isLayero ? 'checked' : '') + '> Layero (по умолчанию)' +
+      '</label>' +
+      '<label style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">' +
+      '<input type="radio" name="proxyType" value="workers" style="width: auto; margin: 0;" ' + (isWorkers ? 'checked' : '') + '> Cloudflare Workers' +
+      '</label>' +
+      '<label style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">' +
+      '<input type="radio" name="proxyType" value="custom" style="width: auto; margin: 0;" ' + (isCustom ? 'checked' : '') + '> Свой сервер' +
+      '</label>' +
       '</div>' +
       '<input type="url" id="stProxyCustom" placeholder="https://ваш-сервер.com" value="' + esc(isCustom ? cur : '') + '" style="margin-top: 8px;">' +
       '</div>' +
@@ -1127,13 +1133,17 @@
           radios[i].addEventListener('change', function() {
             if (this.value === 'custom') {
               customInput.disabled = false;
-              customInput.focus();
+              customInput.style.opacity = '1';
             } else {
               customInput.disabled = true;
+              customInput.style.opacity = '0.5';
             }
           });
         }
-        if (!isCustom && customInput) customInput.disabled = true;
+        if (!isCustom && customInput) {
+          customInput.disabled = true;
+          customInput.style.opacity = '0.5';
+        }
 
         if (save) save.addEventListener('click', function () {
           var selectedType = 'layero';
