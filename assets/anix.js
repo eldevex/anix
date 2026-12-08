@@ -8,7 +8,7 @@
 
   var CFG = {
     BASE: 'https://api-s.anixsekai.com',
-    VERSION_CODE: '25082901',
+    VERSION_CODE: '26111702',
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
     UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
