@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AnixWeb — клиент. Все запросы идут через Cloudflare Workers (proxy),
+   AnixWeb — клиент. Запросы к API идут через Cloudflare Workers (proxy),
    чтобы обойти блокировки DDoS-Guard и ограничения CORS.
    Токен хранится только в localStorage.
    ========================================================================== */
@@ -336,22 +336,15 @@
       stSet('anix_static', { d: staticBaseMem, t: Date.now() });
     } catch (e) {}
   }
+  
+  // ВОЗВРАЩЕНО КАК БЫЛО (без проксирования картинок)
   function imgUrl(r) {
     if (!r) return '';
     var raw = (typeof r === 'string') ? r : (r.image || r.poster || '');
     if (!raw) return '';
-    
-    var url = '';
-    if (/^https?:\/\//i.test(raw)) url = raw;
-    else if (raw.indexOf('//') === 0) url = 'https:' + raw;
-    else url = staticBase() + '/posters/' + (raw.indexOf('.') > -1 ? raw : raw + '.jpg');
-
-    // Если есть прокси, грузим картинку через него
-    var proxy = getProxy();
-    if (proxy) {
-      return proxy + '/img?url=' + encodeURIComponent(url);
-    }
-    return url;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (raw.indexOf('//') === 0) return 'https:' + raw;
+    return staticBase() + '/posters/' + (raw.indexOf('.') > -1 ? raw : raw + '.jpg');
   }
 
   /* --------------------- плеер: чистка ссылки -------------------- */
