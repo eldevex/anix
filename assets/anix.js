@@ -11,7 +11,7 @@
     VERSION_CODE: '25082901',
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
-    UA: 'AnixartApp/9.0 BETA (Android 13; SDK 33)',
+    UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
     PROXY: '',
     AUTO_PROXY: ''
   };
