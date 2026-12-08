@@ -10,7 +10,7 @@
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
     UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
-    PROXY: 'https://anix-layero-proxy.layero.app', // <--- Layero по умолчанию
+    PROXY: 'https://anix-layero-proxy.layero.app',
     AUTO_PROXY: ''
   };
 
@@ -80,7 +80,7 @@
   function buildUrl(path, query) {
     var q = [], t = Auth.token(), k;
     
-    // ИСПРАВЛЕНИЕ: Не отправляем токен в запросах на авторизацию/регистрацию
+    // ИСПРАВЛЕНИЕ: Не отправляем токен в запросах на авторизацию
     if (t && path.indexOf('/auth/') !== 0) {
       q.push('token=' + encodeURIComponent(t));
     }
@@ -174,18 +174,13 @@
   }
 
   var api = {
-    /* ===================== config ===================== */
     toggles: function () { return req('GET', '/config/toggles', { query: { version_code: CFG.VERSION_CODE, is_beta: 'true' } }); },
     urls: function () { return req('GET', '/config/urls', { query: { is_beta: 'true' } }); },
-
-    /* ===================== auth ===================== */
     signIn: function (login, password) { return req('POST', '/auth/signIn', { form: { login: login, password: password } }); },
     signUp: function (email, login, password) { return req('POST', '/auth/signUp', { form: { email: email, login: login, password: password } }); },
     verify: function (email, login, password, hash, code) { return req('POST', '/auth/verify', { form: { email: email, login: login, password: password, hash: hash, code: code } }); },
     restore: function (body) { return req('POST', '/auth/restore', { body: body }); },
     restoreVerify: function (body) { return req('POST', '/auth/restore/verify', { body: body }); },
-
-    /* ===================== release ===================== */
     release: function (id) { return req('GET', '/release/' + id, { query: { extended_mode: 'true' } }); },
     random: function () { return req('GET', '/release/random', { query: { extended_mode: 'true' } }); },
     related: function (id, page) { return req('GET', '/related/' + id + '/' + (page || 0)); },
@@ -194,16 +189,12 @@
     releaseVideosCategory: function (id, category, page) { return req('GET', '/video/release/' + id + '/category/' + category + '/' + (page || 0)); },
     voteAdd: function (id, vote) { return req('GET', '/release/vote/add/' + id + '/' + vote); },
     voteDelete: function (id) { return req('GET', '/release/vote/delete/' + id); },
-
-    /* ===================== favorites & lists ===================== */
     favorites: function (page) { return req('GET', '/favorite/all/' + (page || 0), { query: { sort: 1, filter_announce: 0 } }); },
     favoriteAdd: function (id) { return req('GET', '/favorite/add/' + id); },
     favoriteDelete: function (id) { return req('GET', '/favorite/delete/' + id); },
     listAdd: function (list, id) { return req('GET', '/profile/list/add/' + list + '/' + id); },
     listDelete: function (list, id) { return req('GET', '/profile/list/delete/' + list + '/' + id); },
     listAll: function (lid, page) { return req('GET', '/profile/list/all/' + lid + '/' + (page || 0), { query: { sort: 1, filter_announce: 0 } }); },
-
-    /* ===================== search ===================== */
     search: function (q, page) { return req('POST', '/search/releases/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
     searchProfiles: function (q, page) { return req('POST', '/search/profiles/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
     searchCollections: function (q, page) { return req('POST', '/search/collections/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
@@ -216,8 +207,6 @@
     searchArticles: function (q, page) { return req('POST', '/search/articles/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
     searchFeed: function (q, page) { return req('POST', '/search/feed/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
     searchChannelSubscribers: function (id, q, page) { return req('POST', '/search/channel/' + id + '/subscribers/' + (page || 0), { body: { query: q, searchBy: 0 } }); },
-
-    /* ===================== filter ===================== */
     filter: function (page, sort, genres) {
       var b = { sort: sort === undefined ? 3 : sort };
       if (genres && genres.length) b.genres = genres;
@@ -225,16 +214,12 @@
     },
     filterBody: function (page, body) { return req('POST', '/filter/' + (page || 0), { body: body, query: { extended_mode: 'true' } }); },
     typeAll: function () { return req('GET', '/type/all'); },
-
-    /* ===================== schedule / discover ===================== */
     schedule: function () { return req('GET', '/schedule'); },
     discoverWatching: function (page) { return req('GET', '/discover/watching/' + (page || 0)); },
     discoverDiscussing: function () { return req('GET', '/discover/discussing'); },
     discoverRecommendations: function (page) { return req('GET', '/discover/recommendations/' + (page || 0)); },
     discoverInteresting: function () { return req('GET', '/discover/interesting'); },
     discoverComments: function () { return req('GET', '/discover/comments'); },
-
-    /* ===================== profile ===================== */
     profile: function (id) { return req('GET', '/profile/' + id); },
     profileInfo: function () { return req('GET', '/profile/info'); },
     userList: function (id, list, page) { return req('GET', '/profile/list/all/' + id + '/' + list + '/' + (page || 0), { query: { sort: 1, filter_announce: 0 } }); },
@@ -257,8 +242,6 @@
     channelSubscriptions: function (page) { return req('GET', '/channel/subscription/all/' + (page || 0)); },
     channelSubCount: function () { return req('GET', '/channel/subscription/count'); },
     exportBookmarks: function (body) { return req('POST', '/export/bookmarks', { body: body }); },
-
-    /* ===================== notifications ===================== */
     notifCount: function () { return req('GET', '/notification/count'); },
     notifAll: function (page) { return req('GET', '/notification/all/' + (page || 0)); },
     notifFriends: function (page) { return req('GET', '/notification/friends/' + (page || 0)); },
@@ -270,8 +253,6 @@
     notifRead: function () { return req('GET', '/notification/read'); },
     notifDelete: function (type, id) { return req('GET', '/notification/' + type + '/delete/' + id); },
     notifDeleteAll: function () { return req('GET', '/notification/delete/all'); },
-
-    /* ===================== collections ===================== */
     collections: function (page, where) { return req('GET', '/collection/all/' + (page || 0), { query: { where: where } }); },
     collection: function (id) { return req('GET', '/collection/' + id); },
     collectionReleases: function (id, page) { return req('GET', '/collection/' + id + '/releases/' + (page || 0)); },
@@ -286,8 +267,6 @@
     collectionDelete: function (id) { return req('GET', '/collectionMy/delete/' + id); },
     collectionRandomRelease: function (id) { return req('GET', '/release/collection/' + id + '/random'); },
     collectionAddRelease: function (id) { return req('GET', '/collectionMy/release/add/' + id); },
-
-    /* ===================== release comments ===================== */
     releaseComments: function (id, page, sort) { return req('GET', '/release/comment/all/' + id + '/' + (page || 0), { query: { sort: sort } }); },
     releaseCommentReplies: function (id, page) { return req('GET', '/release/comment/replies/' + id + '/' + (page || 0)); },
     releaseCommentVotes: function (id, page) { return req('GET', '/release/comment/votes/' + id + '/' + (page || 0)); },
@@ -295,8 +274,6 @@
     releaseCommentEdit: function (id, body) { return req('POST', '/release/comment/edit/' + id, { body: body }); },
     releaseCommentDelete: function (id) { return req('GET', '/release/comment/delete/' + id); },
     releaseCommentVote: function (id, vote) { return req('GET', '/release/comment/vote/' + id + '/' + vote); },
-
-    /* ===================== collection comments ===================== */
     collectionCommentAll: function (id, page, sort) { return req('GET', '/collection/comment/all/' + id + '/' + (page || 0), { query: { sort: sort } }); },
     collectionComment: function (id) { return req('GET', '/collection/comment/' + id); },
     collectionCommentReplies: function (id, page) { return req('GET', '/collection/comment/replies/' + id + '/' + (page || 0)); },
@@ -305,8 +282,6 @@
     collectionCommentEdit: function (id, body) { return req('POST', '/collection/comment/edit/' + id, { body: body }); },
     collectionCommentDelete: function (id) { return req('GET', '/collection/comment/delete/' + id); },
     collectionCommentVote: function (id, vote) { return req('GET', '/collection/comment/vote/' + id + '/' + vote); },
-
-    /* ===================== episode ===================== */
     dubbers: function (id) { return req('GET', '/episode/' + id); },
     sources: function (id, dub) { return req('GET', '/episode/' + id + '/' + dub); },
     episodes: function (id, dub, src) { return req('GET', '/episode/' + id + '/' + dub + '/' + src); },
@@ -318,7 +293,6 @@
     episodeUpdates: function (id, page) { return req('GET', '/episode/updates/' + id + '/' + (page || 0)); }
   };
 
-  /* ------------------------- картинки ---------------------------- */
   var staticBaseMem = null;
   function staticBase() {
     if (staticBaseMem) return staticBaseMem;
@@ -348,7 +322,6 @@
     return staticBase() + '/posters/' + (raw.indexOf('.') > -1 ? raw : raw + '.jpg');
   }
 
-  /* --------------------- плеер: чистка ссылки -------------------- */
   function absUrl(url) {
     url = String(url || '').trim();
     if (!url) return '';
@@ -370,7 +343,6 @@
     return CFG.IFRAME + encodeURIComponent(clean);
   }
 
-  /* --------------------------- утилиты --------------------------- */
   function esc(s) {
     return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -389,46 +361,6 @@
     }
     return o;
   }
-
-  /* --------------------------- карточки -------------------------- */
-  function card(r) {
-    var id = num(r && r.id, 0);
-    var title = (r && (r.title_ru || r.title_original)) || 'Без названия';
-    var year = (r && r.year) || '?';
-    var ep = ((r && r.episodes_released) || 0) + '/' + ((r && r.episodes_total) || '?');
-    var grade = (r && r.grade) || 0;
-    return '<div class="card"><a href="index.html?p=release&id=' + id + '">' +
-      '<img class="poster" loading="lazy" src="' + esc(imgUrl(r)) + '" alt="">' +
-      '<div class="meta"><div class="title">' + esc(title) + '</div>' +
-      '<div class="info">' + esc(year) + ' · ' + esc(ep) + ' сер. <span class="badge grade">★ ' + esc(grade) + '</span></div>' +
-      '</div></a></div>';
-  }
-  function grid(items) {
-    if (!items || !items.length) return '<div class="empty">Ничего не найдено.</div>';
-    return '<div class="grid">' + items.map(card).join('') + '</div>';
-  }
-  function rowItem(r) {
-    var id = num(r && r.id, 0);
-    var title = (r && (r.title_ru || r.title_original)) || 'Без названия';
-    var year = (r && r.year) || '?';
-    var ep = ((r && r.episodes_released) || 0) + '/' + ((r && r.episodes_total) || 0);
-    return '<div class="row"><img class="rposter" src="' + esc(imgUrl(r)) + '" alt="" loading="lazy">' +
-      '<div class="rinfo"><div class="rtitle">' + esc(title) + '</div>' +
-      '<div class="rsub">' + esc(year) + ' · ' + esc(ep) + ' эп. · ' + esc(statusName(r)) + '</div></div>' +
-      '<div class="ractions"><a class="btn sm primary" href="index.html?p=release&id=' + id + '">Открыть →</a></div></div>';
-  }
-  function rows(items) {
-    if (!items || !items.length) return '<div class="empty">Список пуст.</div>';
-    return '<div class="rows">' + items.map(rowItem).join('') + '</div>';
-  }
-  function pager(link, page, hasNext) {
-    var prev = page > 0 ? '<a href="' + esc(link(page - 1)) + '">← Назад</a>' : '<span>← Назад</span>';
-    var next = hasNext ? '<a href="' + esc(link(page + 1)) + '">Вперёд →</a>' : '<span>Вперёд →</span>';
-    return '<div class="pager">' + prev + '<span class="cur">' + (page + 1) + '</span>' + next + '</div>';
-  }
-  function notice(msg, kind) { return '<div class="notice ' + (kind || '') + '">' + msg + '</div>'; }
-  function empty(msg) { return '<div class="empty">' + msg + '</div>'; }
-  function loginLink() { return ' <a href="index.html?p=login">Войти</a>'; }
 
   window.AnixCore = { CFG: CFG, api: api, Auth: Auth, esc: esc, imgUrl: imgUrl, cleanEmbed: cleanEmbed, staticBase: staticBase, refreshStatic: refreshStatic, params: params, getProxy: getProxy, setProxy: setProxy, needProxy: NEED_PROXY, detectProxy: detectProxy };
 })();
