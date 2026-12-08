@@ -400,9 +400,44 @@
     var raw = t.episode && t.episode.url;
     var embed = C.cleanEmbed(raw);
     if (!embed) { frame.innerHTML = empty('Ссылка на серию не найдена.'); return; }
+
+    // ЛОГИКА ДЛЯ КНОПОК ПРЕДЫДУЩАЯ / СЛЕДУЮЩАЯ
+    var idx = -1;
+    for (var i = 0; i < episodes.length; i++) {
+      if (+episodes[i].position === +st.pos) { idx = i; break; }
+    }
+    var prevBtn = '';
+    var nextBtn = '';
+    if (idx > 0) {
+      prevBtn = '<button class="btn sm" data-ep="' + episodes[idx - 1].position + '">← Предыдущая</button>';
+    } else {
+      prevBtn = '<button class="btn sm" disabled style="opacity: 0.5; cursor: not-allowed;">← Предыдущая</button>';
+    }
+    if (idx > -1 && idx < episodes.length - 1) {
+      nextBtn = '<button class="btn sm" data-ep="' + episodes[idx + 1].position + '">Следующая →</button>';
+    } else {
+      nextBtn = '<button class="btn sm" disabled style="opacity: 0.5; cursor: not-allowed;">Следующая →</button>';
+    }
+
     frame.innerHTML = '<iframe src="' + esc(embed) + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
-      '<div class="player-meta"><a class="btn sm" href="index.html?p=release&id=' + id + '">← К странице релиза</a>' +
-      '<a class="btn sm" href="' + esc(embed) + '" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a></div>';
+      '<div class="player-meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">' +
+        '<div>' +
+          '<a class="btn sm" href="index.html?p=release&id=' + id + '">← К странице релиза</a> ' +
+          '<a class="btn sm" href="' + esc(embed) + '" target="_blank" rel="noopener">Открыть в новой вкладке ↗</a>' +
+        '</div>' +
+        '<div style="display: flex; gap: 10px;">' +
+          prevBtn + nextBtn +
+        '</div>' +
+      '</div>';
+
+    // ОБРАБОТЧИКИ ДЛЯ НОВЫХ КНОПОК
+    var epBtns = frame.querySelectorAll('button[data-ep]');
+    for (var j = 0; j < epBtns.length; j++) {
+      epBtns[j].addEventListener('click', function() {
+        var newPos = this.getAttribute('data-ep');
+        apply({ pos: newPos }, mode === 'page');
+      });
+    }
   }
 
   async function viewPlayer(q) {
