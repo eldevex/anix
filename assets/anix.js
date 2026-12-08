@@ -1,7 +1,5 @@
 /* ==========================================================================
-   AnixWeb — клиент. Запросы к API идут через Cloudflare Workers (proxy),
-   чтобы обойти блокировки DDoS-Guard и ограничения CORS.
-   Токен хранится только в localStorage.
+   AnixWeb — клиент. Запросы к API идут через прокси (Layero по умолчанию).
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,7 +10,7 @@
     STATIC_FALLBACK: 'https://s.anixmirai.com',
     IFRAME: 'https://anixmirai.com/iframe?url=',
     UA: 'AnixartApp/11.0 BETA (Android 13; SDK 33)',
-    PROXY: 'https://broken-term-6c93.lexypanin35.workers.dev', // Ваш Worker
+    PROXY: 'https://anix-layero-proxy.layero.app', // <--- Теперь Layero по умолчанию
     AUTO_PROXY: ''
   };
 
@@ -70,6 +68,7 @@
   }
   function setProxy(u) {
     u = String(u == null ? '' : u).trim();
+    // Если передают пустую строку, удаляем кастомную настройку и возвращаемся к дефолту (Layero)
     if (u) stSet('anix_proxy', u); else stDel('anix_proxy');
     return getProxy();
   }
@@ -336,8 +335,6 @@
       stSet('anix_static', { d: staticBaseMem, t: Date.now() });
     } catch (e) {}
   }
-  
-  // ВОЗВРАЩЕНО КАК БЫЛО (без проксирования картинок)
   function imgUrl(r) {
     if (!r) return '';
     var raw = (typeof r === 'string') ? r : (r.image || r.poster || '');
